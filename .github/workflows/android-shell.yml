@@ -33,11 +33,20 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Decode keystore (optional)
-        if: ${{ env.SHELL_KEYSTORE_BASE64 != '' }}
+      - name: Validate release signing secrets
         run: |
-          echo "$SHELL_KEYSTORE_BASE64" | base64 -d > /tmp/shell.keystore
-          echo "SHELL_KEYSTORE_FILE=/tmp/shell.keystore" >> "$GITHUB_ENV"
+          if [[ -n "$SHELL_KEYSTORE_BASE64" || -n "$SHELL_KEYSTORE_PASSWORD" || -n "$SHELL_KEY_ALIAS" || -n "$SHELL_KEY_PASSWORD" ]]; then
+            if [[ -z "$SHELL_KEYSTORE_BASE64" || -z "$SHELL_KEYSTORE_PASSWORD" || -z "$SHELL_KEY_ALIAS" || -z "$SHELL_KEY_PASSWORD" ]]; then
+              echo "::error::Configure all four release-signing Actions secrets, or remove all four to build an unsigned release."
+              exit 1
+            fi
+            keystore_file="$RUNNER_TEMP/shell-release.jks"
+            printf '%s' "$SHELL_KEYSTORE_BASE64" | base64 --decode > "$keystore_file"
+            chmod 600 "$keystore_file"
+            echo "SHELL_KEYSTORE_FILE=$keystore_file" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Release signing secrets are not configured; the release APK will be unsigned."
+          fi
 
       - name: Build APKs
         run: gradle -p android-shell assembleDebug assembleRelease

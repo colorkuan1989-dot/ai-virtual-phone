@@ -30,27 +30,18 @@
    - `float-shell-debug` —— debug 签名，**下载即可直接安装**，日常自用选这个；
    - `float-shell-release` —— 未配置签名密钥时是未签名包（装不了），配置后是正式签名包。
 
-### 正式签名（可选，想长期分发再做）
+### 正式签名
 
-本地生成一个密钥库（一次性）：
-
-```bash
-keytool -genkeypair -v -keystore shell.keystore -alias floatshell \
-  -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 shell.keystore   # 得到一长串 base64
-```
-
-在仓库 **Settings → Secrets and variables → Actions** 添加四个 Secret：
+在仓库 **Settings → Secrets and variables → Actions → New repository secret** 添加四个 Secret：
 
 | Secret | 内容 |
 | --- | --- |
-| `SHELL_KEYSTORE_BASE64` | 上面 base64 输出 |
-| `SHELL_KEYSTORE_PASSWORD` | 密钥库密码 |
-| `SHELL_KEY_ALIAS` | `floatshell`（或你起的别名） |
-| `SHELL_KEY_PASSWORD` | 密钥密码 |
+| `SHELL_KEYSTORE_BASE64` | `.jks` 密钥库文件的单行 Base64 内容 |
+| `SHELL_KEYSTORE_PASSWORD` | 创建密钥库时设置的密钥库密码 |
+| `SHELL_KEY_ALIAS` | 创建密钥时设置的别名 |
+| `SHELL_KEY_PASSWORD` | 创建密钥时设置的密钥密码 |
 
-之后每次构建的 release 包即为已签名版。注意：debug 包和 release 包
-签名不同，互相覆盖安装前要先卸载旧的。
+四项必须全部设置；若只设置了部分，工作流会失败并提示补齐。四项都未设置时，Release APK 将保持未签名。不要把 `.jks` 文件或任何密码提交到仓库；离线保管原始 `.jks` 文件及密码的安全备份，后续版本必须继续使用同一密钥签名。Debug 和 Release APK 签名不同，互相覆盖安装前要先卸载旧的。
 
 ## 安装与首次设置
 
